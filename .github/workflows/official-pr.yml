@@ -1,10 +1,10 @@
 name: Create official images PR
 
 on:
-  pull_request_target:
-    types:
-      - closed
-
+  # pull_request_target is blocked by GitHub's default event policy for public repos
+  push:
+    branches:
+      - main
     paths:
       - "**/Dockerfile"
       - "!templates/**"
@@ -17,7 +17,7 @@ permissions: {}
 jobs:
   pr:
     runs-on: ubuntu-latest
-    if: github.repository_owner == 'rocketchat' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true)
+    if: github.repository_owner == 'rocketchat'
     permissions:
       contents: read
       pull-requests: write
@@ -27,7 +27,6 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           path: Docker.Official.Image
-          ref: ${{ github.event.pull_request.base.ref || github.ref }}
           # stackbrew.js resolves the last commit touching each version directory; a shallow
           # clone silently yields an empty GitCommit for directories that stopped changing
           fetch-depth: 0
@@ -37,6 +36,16 @@ jobs:
         with:
           path: official-images
           repository: docker-library/official-images
+
+      - name: Find the merged source PR
+        id: source-pr
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${{ github.repository }}/commits/${{ github.sha }}/pulls" \
+            --jq '[.[] | select(.merged_at != null)][0] // empty | "number=\(.number)\nurl=\(.html_url)"' \
+            >> "$GITHUB_OUTPUT"
 
       - name: Snapshot the published library file
         run: cp official-images/library/rocket.chat /tmp/rocket.chat.old
@@ -49,7 +58,7 @@ jobs:
       - name: Classify changes
         id: diff
         env:
-          SOURCE_PR: ${{ github.event.pull_request.html_url }}
+          SOURCE_PR: ${{ steps.source-pr.outputs.url }}
         run: |
           node Docker.Official.Image/library-diff.mjs \
             /tmp/rocket.chat.old \
@@ -81,9 +90,9 @@ jobs:
 
       - name: Create PR comment
         uses: peter-evans/create-or-update-comment@e8674b075228eee787fea43ef493e45ece1004c9 # v5.0.0
-        if: ${{ github.event_name == 'pull_request_target' && steps.create-pr.outputs.pull-request-url != '' }}
+        if: ${{ steps.source-pr.outputs.number != '' && steps.create-pr.outputs.pull-request-url != '' }}
         with:
-          issue-number: ${{ github.event.pull_request.number }}
+          issue-number: ${{ steps.source-pr.outputs.number }}
           body: |
             Created PR on the official-images repo (${{ steps.create-pr.outputs.pull-request-url }}). See https://github.com/docker-library/faq#an-images-source-changed-in-git-now-what if you are wondering when it will be available on the Docker Hub.
 
