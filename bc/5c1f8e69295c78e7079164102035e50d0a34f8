@@ -1,0 +1,20 @@
+.github/workflows/official-pr.yml
+  s_e24cb14086d7a3::t_1813f742f28970 47
+  s_e24cb14086d7a3::t_fb017e2b29d7d0 4-7,20,40-46,48-49,61,93,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bc5c1f8e69295c78e7079164102035e50d0a34f8",
+  "prompts": {},
+  "sessions": {
+    "s_e24cb14086d7a3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a36e132-0537-43c6-a7ad-754810f56880",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Diego Sampaio <chinello@gmail.com>"
+    }
+  }
+}
