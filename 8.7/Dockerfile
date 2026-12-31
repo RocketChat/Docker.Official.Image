@@ -46,7 +46,7 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-ENV RC_VERSION=8.7.4
+ENV RC_VERSION=8.7.5
 
 RUN set -eux \
   && apt-get update \
